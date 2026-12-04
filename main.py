@@ -1,75 +1,82 @@
+"""
 Phishing Classifier Python Code
+"""
 
 
 import re
 from datetime import datetime
 from email import policy
 from email.parser import BytesParser
+from pathlib import Path
 
+NOT_PROVIDED = "Not provided"
+
+def extract_headers(message):
+    """Extract sender and subject from a plain-text email."""
+    sender = NOT_PROVIDED
+    subject = NOT_PROVIDED
+    for line in message.splitlines():
+        if not line.strip():
+            break
+        if line.lower()/startwith("from:"):
+            sender  = line[5:].strip() or NOT_PROVIDED
+        elif line.lower().startwith("subject:"):
+            subject = line[8:].strip() or NOT_PROVIDED
+            
+    return sender, subject
 
 def read_email_file(file_name):
+
+    path = Path(file_name)
+    extension = path.suffix.lower()
+
+    
     try:
-        if file_name.lower().endswith(".eml"):
-            with open(file_name, "rb") as file:
-                email_message = BytesParser(
-                    policy=policy.default
-                ).parse(file)
-
-            sender = email_message.get("From", "Not provided")
-            subject = email_message.get("Subject", "Not provided")
-
-            body_parts = []
-
-            if email_message.is_multipart():
-                for part in email_message.walk():
-                    if part.get_content_type() == "text/plain":
-                        if part.get_content_disposition() != "attachment":
-                            try:
-                                body_parts.append(part.get_content())
-                            except (UnicodeDecodeError, LookupError):
-                                continue
-            else:
-                if email_message.get_content_type() == "text/plain":
-                    try:
-                        body_parts.append(email_message.get_content())
-                    except (UnicodeDecodeError, LookupError):
-                        pass
-
-            body = "\n".join(body_parts)
-
-            if not body.strip():
-                with open(file_name, "rb") as file:
-                    body = file.read().decode(
-                        "utf-8", errors="replace"
-                    )
-
-            return body, sender, subject
-
-        elif file_name.lower().endswith(".txt"):
-            with open(
-                file_name, "r", encoding="utf-8", errors="replace"
-            ) as file:
-                message = file.read()
-
-            sender = "Not provided"
-            subject = "Not provided"
-
-            for line in message.splitlines():
-                if line.lower().startswith("from:"):
-                    sender = line[5:].strip()
-                elif line.lower().startswith("subject:"):
-                    subject = line[8:].strip()
-
+        if extension == ".txt":
+            message = path.read_text(
+                encoding = "uft-8-sig",
+                errors = "replace"
+            )
+            sender, sbuject = extract_headers(message)
             return message, sender, subject
+            
+        with path.open("rb") as file:
+            email_message = BytesParser(
+                policy=policy.default
+            ).parse(file)
 
-        else:
-            print("Please select an .eml or .txt file.")
-            return None, None, None
+        sender = str(
+            email_message.get("From") or NOT_PROVIDED
+        )
+        subject = str(
+            email_message.get("Subject") or NOT_PROVIDED
+        )
 
+        body_parts = []
+        body = email_message.get_body(
+            preferencelist=("plain", "html")
+        )
+
+        if body is not None:
+
+            try:
+                content = body.get_content()
+                
+                if isinstance(content, str):
+                    body_parts.append(content)
+            except (Unicode, LookupError):
+                payload = body.get_payload(decode=True)
+                if payload is not None:
+                    body_parts.append(
+                        payload.decode(
+                            "utf-8",
+                            errors="replace"
+                        )
+                    )
+        return  "\n".join(body_parts), sender, subject
     except OSError:
         print("Could not open that file.")
         return None, None, None
-
 
 def analyze_email(message):
     links = re.findall(
