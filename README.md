@@ -420,18 +420,6 @@ Open the following file in a web browser:
 htmlcov/index.html
 ```
 
-### Testing Results
-
-| Testing Metric | Result |
-|---|---|
-| Required Code Coverage | 80% |
-| Actual Code Coverage | Pending Verification |
-| Automated Unit Tests | Pending Verification |
-| Final Test Result | Pending Verification |
-
-Actual testing results must be recorded after executing the tests
-against the final submission branch.
-
 ## Functional Testing
 
 | Test ID | Test Case | Expected Result |
