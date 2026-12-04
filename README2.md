@@ -4,5 +4,4 @@ Phishing-Email-Checker/
 ├── README.md
 ├── requirements.txt
 ├── .gitignore
-│
 ├── test_main.py
