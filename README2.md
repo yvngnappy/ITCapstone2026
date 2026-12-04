@@ -5,4 +5,4 @@ Phishing-Email-Checker/
 ├── requirements.txt
 ├── .gitignore
 │
-└── test_main.py
+├── test_main.py
