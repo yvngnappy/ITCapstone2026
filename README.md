@@ -597,10 +597,3 @@ git clone https://github.com/yvngnappy/ITCapstone2026/repo.git
 cd repo
 python phishing_classfier.py
 ```
-
-## Documentation
-
-- [Setup Guide](docs/setup.md)
-- [Architecture](docs/architecture.md)
-- [Decision Records](docs/decisions/0001-use-cli-interface.md)
-- [Fresh Clone Test](docs/fresh-clone-test.md)
