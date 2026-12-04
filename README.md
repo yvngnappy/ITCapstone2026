@@ -366,9 +366,6 @@ user interaction, email parsing, URL extraction, and report generation.
 
 ## Automated Testing
 
-The final application is intended to use Python's built-in
-`unittest` framework.
-
 Automated tests are located in:
 
 ```text
@@ -383,9 +380,6 @@ python -m unittest discover -s tests -v
 ```
 
 ## Code Coverage
-
-The project repository submission rubric requires a minimum of
-80% code coverage.
 
 ### Step 1: Install Coverage.py
 
@@ -442,7 +436,7 @@ htmlcov/index.html
 The Phishing Email Checker is designed to examine suspicious email
 messages without automatically opening URLs or executing attachments.
 
-The following security practices are maintained as project requirements:
+The following security practices are maintained as requirements:
 
 - Email information is processed locally.
 - Suspicious URLs are not automatically opened.
@@ -493,7 +487,7 @@ Potential future improvements include:
 
 ## Supporting Documentation
 
-Additional project documentation is available below:
+Additional documentation is available below:
 
 - [Setup Guide](docs/setup.md)
 - [System Architecture](docs/architecture.md)
@@ -501,9 +495,6 @@ Additional project documentation is available below:
 - [CLI Architectural Decision Record](docs/decisions/0001-use-cli-interface.md)
 
 ## Team Contributions
-
-All team members are expected to contribute to the development,
-documentation, testing, and maintenance of the project.
 
 The contribution history can be reviewed using:
 
