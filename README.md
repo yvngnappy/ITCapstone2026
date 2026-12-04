@@ -529,42 +529,6 @@ Detailed commit history can be reviewed using:
 git log --oneline
 ```
 
-The final submission must contain commits from every team member.
-
-## Final Submission Checklist
-
-- [ ] Repository is accessible to the instructor.
-- [ ] Final-submission branch contains the final working code.
-- [ ] Repository URL is included in the submission comment.
-- [ ] Branch name is included in the submission comment.
-- [ ] Languages, runtimes, and versions are documented.
-- [ ] Installation instructions are complete.
-- [ ] Configuration requirements are documented.
-- [ ] Database and seed data requirements are documented.
-- [ ] Application startup command is documented.
-- [ ] Application URL and port requirements are documented.
-- [ ] Test accounts and user roles are documented.
-- [ ] Automated testing command is documented.
-- [ ] Code coverage commands are documented.
-- [ ] All core application features have been tested.
-- [ ] Every team member has contributed commits.
-- [ ] Automated tests pass successfully.
-- [ ] Code coverage meets or exceeds 80%.
-- [ ] No passwords, API keys, or private keys are committed.
-
-## Project Repository Grading Rubric
-
-| Criterion | Points |
-|---|---:|
-| Repository accessibility and correct branch | 10 |
-| Complete submission comment | 20 |
-| Application installation and startup | 25 |
-| Working core application features | 20 |
-| Commits from every team member | 10 |
-| Automated tests and minimum 80% code coverage | 10 |
-| No committed passwords, API keys, or private keys | 5 |
-| **Total** | **100** |
-
 ## References
 
 - [Python Documentation](https://docs.python.org/3/)
