@@ -86,7 +86,7 @@ def read_email_file(file_name):
 
 def analyze_email(message):
     links = re.findall(
-        r"\b(?:https?://|www\.[^\s<>\"']+",
+        r"\b(?:https?://|www\.)[^\s<>\"']+",
         message,
         flags = re.IGNORECASE
     )
@@ -184,8 +184,7 @@ def save_report(message,
         return
 
     try:
-        with path.open(
-            report_file, "w", encoding="utf-8") as file:
+        with path.open("x", encoding="utf-8") as file:
             file.write("Phishing Email Checker Report\n")
             file.write(
                 build_report(
@@ -308,4 +307,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-  
