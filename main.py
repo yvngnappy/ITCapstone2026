@@ -86,7 +86,7 @@ def read_email_file(file_name):
 
 def analyze_email(message):
     links = re.findall(
-        r"\b(?:https?://|www\.[^\s<>\"']+",
+        r"\b(?:https?://|www\.)[^\s<>\"']+",
         message,
         flags = re.IGNORECASE
     )
