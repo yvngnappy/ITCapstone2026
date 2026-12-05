@@ -8,6 +8,8 @@ from datetime import datetime
 from email import policy
 from email.parser import BytesParser
 from pathlib import Path
+from urllib.parse import urlsplit
+from ipaddress import ip_address
 
 NOT_PROVIDED = "Not provided"
 
@@ -95,7 +97,134 @@ def analyze_email(message):
         link.rstrip(".,;!?")
         for link in links
     ]
-    
+
+def detect_phishing_indicators(
+    message,
+    sender=NOT_PROVIDED,
+    subject=NOT_PROVIDED
+):
+    """Detect phishing indicators and calculate risk."""
+    text = f"{subject}\n{message}".lower()
+    indicators = {}
+    rules = [
+        (
+            "Urgent or threatening language",
+            2,
+            [
+                "immediately",
+                "urgent action",
+                "act now",
+                "account suspended",
+                "account will be closed",
+                "final warning"
+            ]
+        ),
+        (
+            "Request for authentication or credentials",
+            3,
+            [
+                "verify your account",
+                "confirm your password",
+                "enter your password",
+                "login credentials",
+                "security code",
+                "one-time password"
+            ]
+        ),
+        (
+            "Request for money or financial information",
+            3,
+            [
+                "wire transfer",
+                "send money",
+                "credit card number",
+                "bank account number",
+                "gift card payment",
+                "pay immediately"
+            ]
+        ),
+        (
+            "Unexpected prize or reward",
+            2,
+            [
+                "claim your prize",
+                "you have won",
+                "lottery winner",
+                "claim your reward",
+                "free gift card"
+            ]
+        ),
+        (
+            "Adult-content or dating lure",
+            1,
+            [
+                "adult content",
+                "explicit photos",
+                "secret admirer",
+                "private dating profile"
+            ]
+        )
+    ]
+    for label, points, phrases in rules:
+        if any(
+            re.search(
+                r"\b" + re.escape(phrase) + r"\b",
+                text
+            )
+            for phrase in phrases
+        ):
+            indicators[label] = points
+    if (
+        not sender.strip()
+        or sender.strip().lower() == NOT_PROVIDED.lower()
+    ):
+        indicators["Missing sender information"] = 1
+    shorteners = {
+        "bit.ly",
+        "tinyurl.com",
+        "t.co",
+        "ow.ly",
+        "is.gd",
+        "buff.ly"
+    }
+    for link in analyze_email(message):
+        try:
+            url = urlsplit(
+                link if "://" in link
+                else "https://" + link
+            )
+            host = (url.hostname or "").lower().rstrip(".")
+        except ValueError:
+            indicators["Potentially deceptive URL structure"] = 2
+            continue
+        if url.scheme.lower() == "http":
+            indicators["Unencrypted HTTP link"] = 1
+        try:
+            ip_address(host)
+        except ValueError:
+            pass
+        else:
+            indicators["IP address used as URL hostname"] = 3
+        if host in shorteners:
+            indicators["Shortened URL"] = 2
+        if (
+            not host
+            or url.username is not None
+            or any(
+                part startswith("xn--")
+                for part in host.split(".")
+            )
+        ):
+            indicators["Potentially decpetive URL structure"] = 2
+        score = sum(indicators.values())
+        if score >= 6:
+            risk = "High"
+        elif score >= 3:
+            risk = "Moderate"
+        else:
+            risk = "Low"
+        return score, risk, indicators
+        
 def safe_text(value):
     """Escape terminal control characters in email content."""
     return "".join(
@@ -108,9 +237,17 @@ def safe_text(value):
 def build_report(
     message,
     sender=NOT_PROVIDED,
-    subject=NOT_PROVIDED):
-    """Generate an email analysis report."""
+    subject=NOT_PROVIDED
+):
+    """Generate an email analysis and phishing risk report."""
+    
     links = analyze_email(message)
+
+    score, risk, indicators = detect_phishing_indicators(
+        message,
+        sender,
+        subject
+    )
     separator = "=" * 50
     lines = [
         separator,
@@ -121,8 +258,29 @@ def build_report(
         f"Subject: {safe_text(subject)}",
         f"Links found: {len(links)}",
         "",
-        "Links:"
+        "PHISHING RISK ASSESSMENT",
+        "-" * 50,
+        f"Risk Score: {score}/20",
+        f"Risk Level: {risk}",
+        f"Indicators Detected: {len(indicators)}",
+        "",
+        "Phishing Indicators:"
     ]
+    if indicators:
+        for indicator, points in indicators.items():
+            lines.append(
+                f" - {indicator} (+{points} points)"
+            )
+    else:
+        lines.append("- No phishing indicators detected.")
+    lines.extend([
+        "",
+        "LINK ANALYSIS",
+        "-" * 50,
+        f"Links found: {len(links)}",
+        "",
+        "Links:"
+    ])
     if links:
         lines.extend(
             f"- {safe_text(link)}"
@@ -130,27 +288,42 @@ def build_report(
         )
     else:
         lines.append("- No links found.")
+        
     lines.extend([
         "",
         "Full Email Content:",
         "-" * 50,
-
         safe_text(message),
-
         "-" * 50,
         "",
-
-        "Note: This tool displays email content "
-        "and links for manual review.",
-
-        "It does not determine whether "
-        "an  email is phishing.",
-
-        "Do not open suspicious links "
-        "or provide sensitive information."
-
+        "RECOMMENDATIONS",
+        "-" * 50
     ])
-    return  "\n".join(lines)
+    if risk == "High":
+        lines.extend([
+            "- Do not open any suspicious links.",
+            "- Do not provide personal information.",
+            "- Report the email to your IT security department.",
+            "- Verify the sender through a trusted source."
+        ])
+    elif risk == "Moderate":
+        lines.extend([
+            "- Exercise caution.",
+            "- Verify the sender's identity.",
+            "- Investigate suspicious links before interacting."
+        ])
+    else:
+        lines.extend([
+            "- Few or no phishing indicators were detected.",
+            "- Continue to exercise normal security precautions."
+        ])
+    lines.extend([
+        "",
+        "Disclaimer: This tool uses rule-based detection.",
+        "It cannot guarantee whether an email is safe or malicious."
+        separator
+    ])
+    return "\n".join(lines)
 
 def print_report(
     message,
