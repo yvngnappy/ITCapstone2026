@@ -184,8 +184,7 @@ def save_report(message,
         return
 
     try:
-        with path.open(
-            report_file, "w", encoding="utf-8") as file:
+        with path.open("x", encoding="utf-8") as file:
             file.write("Phishing Email Checker Report\n")
             file.write(
                 build_report(
