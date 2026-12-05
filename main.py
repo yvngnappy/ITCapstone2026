@@ -161,7 +161,14 @@ def detect_phishing_indicators(
                 "adult content",
                 "explicit photos",
                 "secret admirer",
-                "private dating profile"
+                "private dating profile",
+                "waiting for you",
+                "curious? ;)",
+                "the fun ones are in here",
+                "only the naughty ones",
+                "from a night we should repeat",
+                "I noticed your picture."
+                
             ]
         )
     ]
