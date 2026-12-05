@@ -42,7 +42,7 @@ def read_email_file(file_name):
                 encoding = "uft-8-sig",
                 errors = "replace"
             )
-            sender, sbuject = extract_headers(message)
+            sender, subject = extract_headers(message)
             return message, sender, subject
             
         with path.open("rb") as file:
@@ -70,7 +70,7 @@ def read_email_file(file_name):
                 
                 if isinstance(content, str):
                     body_parts.append(content)
-            except (Unicode, LookupError):
+            except (UnicodeError, LookupError):
                 payload = body.get_payload(decode=True)
                 if payload is not None:
                     body_parts.append(
@@ -308,4 +308,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
