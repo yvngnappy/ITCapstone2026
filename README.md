@@ -12,6 +12,12 @@ This program runs a user-friendly phishing detection system for college faculty 
 - Name: Darien Caruthers
 - Name: Emmanuel James
 
+## Prerequisites
+
+Python 3.11 is recommended for this application.
+
+If Python is not already installed on your computer, follow the [Python Installation Guide](docs/python-installation.md) before proceeding with the installation instructions.
+
 ## Quick Start
 - We came up with our proposal, contract and pitch
 - We chose our group name and topic which is an engine to analyze emails used for phishing 
