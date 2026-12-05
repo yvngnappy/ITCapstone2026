@@ -211,7 +211,7 @@ def detect_phishing_indicators(
             not host
             or url.username is not None
             or any(
-                part startswith("xn--")
+                part.startswith("xn--")
                 for part in host.split(".")
             )
         ):
