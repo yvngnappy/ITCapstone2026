@@ -8,7 +8,6 @@ from datetime import datetime
 from email import policy
 from email.parser import BytesParser
 from pathlib import Path
-import pkg
 
 NOT_PROVIDED = "Not provided"
 
