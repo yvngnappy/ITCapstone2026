@@ -18,20 +18,25 @@ def extract_headers(message):
     for line in message.splitlines():
         if not line.strip():
             break
-        if line.lower()/startwith("from:"):
-            sender  = line[5:].strip() or NOT_PROVIDED
-        elif line.lower().startwith("subject:"):
+        if line.lower().startswith("from:"):
+            sender = line[5:].strip() or NOT_PROVIDED
+        elif line.lower().startswith("subject:"):
             subject = line[8:].strip() or NOT_PROVIDED
             
     return sender, subject
 
 def read_email_file(file_name):
-
+    # Read a .txt or .eml file and return email information.
+    
     path = Path(file_name)
     extension = path.suffix.lower()
 
+    if extension not in (".eml", ".txt"):
+        print("Please select an .eml or .txt file.")
+        return None, None, None
     
     try:
+        # Read plain-text email files
         if extension == ".txt":
             message = path.read_text(
                 encoding = "uft-8-sig",
@@ -53,6 +58,7 @@ def read_email_file(file_name):
         )
 
         body_parts = []
+        
         body = email_message.get_body(
             preferencelist=("plain", "html")
         )
@@ -80,9 +86,9 @@ def read_email_file(file_name):
 
 def analyze_email(message):
     links = re.findall(
-        r"https?://[^\s<>\"']+|www\.[^\s<>\"']+",
+        r"\b(?:https?://|www\.[^\s<>\"']+",
         message,
-        re.IGNORECASE
+        flags = re.IGNORECASE
     )
 
     return [
