@@ -85,40 +85,82 @@ def analyze_email(message):
         re.IGNORECASE
     )
 
-    return links
+    return [
+        link.rstrip(".,;!?")
+        for link in links
+    ]
+    
+def safe_text(value):
+    """Escape terminal control characters in email content."""
+    return "".join(
+        char
+        if char.isprintable() or char in "\n\t"
+        else f"\\u{ord(char):04x}"
+        for char in str(value)
+    )
 
-
-def print_report(message, sender="Not provided",
-                 subject="Not provided"):
+def build_report(
+    message,
+    sender=NOT_PROVIDED,
+    subject=NOT_PROVIDED):
+    """Generate an email analysis report."""
     links = analyze_email(message)
-
-    print("\n" + "=" * 50)
-    print("PHISHING EMAIL CHECKER REPORT")
-    print("=" * 50)
-
-    print(f"Sender: {sender}")
-    print(f"Subject: {subject}")
-    print(f"Links found: {len(links)}")
-
-    print("\nLinks:")
+    separator = "=" * 50
+    lines = [
+        separator,
+        "PHISHING EMAIL CHECK REPORT",
+        separator,
+        f"Created: {datetime.now():%Y-%m-%d %H:%M}",
+        f"Sender: {safe_text(sender)}",
+        f"Subject: {safe_text(subject)}",
+        f"Links found: {len(links)}",
+        "",
+        "Links:"
+    ]
     if links:
-        for link in links:
-            print("- " + link)
+        lines.extend(
+            f"- {safe_text(link)}"
+            for link in links
+        )
     else:
-        print("- No links found.")
+        lines.append("- No links found.")
+    lines.extend([
+        "",
+        "Full Email Content:",
+        "-" * 50,
 
-    print("\nFull Email Content:")
-    print("-" * 50)
-    print(message)
-    print("-" * 50)
+        safe_text(message),
 
-    print("\nNote:")
-    print("This program displays email content and links.")
-    print("It does not determine whether an email is phishing.")
-    print("Review the message and links carefully.")
+        "-" * 50,
+        "",
 
+        "Note: This tool displays email content "
+        "and links for manual review.",
 
-def save_report(message, sender="Not provided",
+        "It does not determine whether "
+        "an  email is phishing.",
+
+        "Do not open suspicious links "
+        "or provide sensitive information."
+
+    ])
+    return  "\n".join(lines)
+
+def print_report(
+    message,
+    sender=NOT_PROVIDED,
+    subject=NOT_PROVIDED):
+
+    print(
+        "\n" + build_report(
+            message,
+            sender,
+            subject
+        )
+    )
+
+def save_report(message,
+                sender="Not provided",
                 subject="Not provided"):
     report_file = input(
         "Enter a report name (example: report.txt): "
@@ -127,49 +169,47 @@ def save_report(message, sender="Not provided",
     if not report_file:
         print("No file name entered.")
         return
+    path = Path(report_file)
 
-    links = analyze_email(message)
+    if not path.suffix:
+        path = path.with_suffix(".txt")
+    elif path.suffix.lower() != ".txt":
+        print("Please use a .txt extension for the report.")
+        return
 
     try:
-        with open(
-            report_file, "w", encoding="utf-8"
-        ) as file:
+        with path.open(
+            report_file, "w", encoding="utf-8") as file:
             file.write("Phishing Email Checker Report\n")
             file.write(
-                "Created: "
-                + datetime.now().strftime("%Y-%m-%d %H:%M")
-                + "\n\n"
+                build_report(
+                    message,
+                    sender,
+                    subject
+                ) + "\n"
             )
-
-            file.write(f"Sender: {sender}\n")
-            file.write(f"Subject: {subject}\n")
-            file.write(f"Links found: {len(links)}\n\n")
-
-            file.write("Links:\n")
-            if links:
-                for link in links:
-                    file.write("- " + link + "\n")
-            else:
-                file.write("- No links found.\n")
-
-            file.write("\nFull Email Content:\n")
-            file.write("=" * 50 + "\n")
-            file.write(message)
-            file.write("\n" + "=" * 50 + "\n")
-
         print("Report saved.")
-
+        
+    except FileExistsError:
+        print(
+            "A report with that name already exists. "
+            "Choose another name."
+        )
+        
     except OSError:
         print("Could not save the report.")
 
 
 def main():
     current_message = ""
-    current_sender = "Not provided"
-    current_subject = "Not provided"
-
+    current_sender = NOT_PROVIDED
+    current_subject = NOT_PROVIDED
+    has_message = False
+    
     while True:
+        
         print("\nPhishing Email Checker")
+        
         print("1. Enter an email message")
         print("2. Load an .eml or .txt file")
         print("3. Display email content")
@@ -192,23 +232,25 @@ def main():
                 if line.strip().upper() == "END":
                     break
                 lines.append(line)
+            message = "\n".join(lines)
 
-            current_message = "\n".join(lines)
-            current_sender = "Not provided"
-            current_subject = "Not provided"
+            if not message.strip():
+                print("No email content entered.")
+                continue
+            current_message = message
 
-            for line in current_message.splitlines():
-                if line.lower().startswith("from:"):
-                    current_sender = line[5:].strip()
-                elif line.lower().startswith("subject:"):
-                    current_subject = line[8:].strip()
+            current_sender, current_subject = (
+                extract_headers(message)
+            )
+
+            has_message = True
 
             print("Message added.")
 
         elif choice == "2":
             file_name = input(
                 "Enter the path to an .eml or .txt file: "
-            ).strip()
+            ).strip().strip('"')
 
             message, sender, subject = read_email_file(file_name)
 
@@ -216,10 +258,13 @@ def main():
                 current_message = message
                 current_sender = sender
                 current_subject = subject
+
+                has_message = True
+                
                 print("File loaded successfully.")
 
         elif choice == "3":
-            if current_message.strip():
+            if has_message:
                 print_report(
                     current_message,
                     current_sender,
@@ -229,7 +274,7 @@ def main():
                 print("Enter or load an email first.")
 
         elif choice == "4":
-            if current_message.strip():
+            if has_message:
                 save_report(
                     current_message,
                     current_sender,
@@ -240,8 +285,11 @@ def main():
 
         elif choice == "5":
             current_message = ""
-            current_sender = "Not provided"
-            current_subject = "Not provided"
+            current_sender = NOT_PROVIDED
+            current_subject = NOT_PROVIDED
+
+            has_message = False
+            
             print("Current message cleared.")
 
         elif choice == "6":
