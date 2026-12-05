@@ -20,9 +20,10 @@ This program runs a user-friendly phishing detection system for college faculty 
 - We constructed the setup utilizing python sandbox and attempted visual studio due to incompatability with Python
 
 ```bash
-git clone https://github.com/yvngnappy/ITCapstone2026/repo.git
-cd repo
-python phishing_classfier.py
+git clone https://github.com/yvngnappy/ITCapstone2026.git
+cd ITCapstone2026
+python3 -m venv .venv
+python main.py
 ```
 
 ## Documentation
