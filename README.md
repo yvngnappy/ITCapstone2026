@@ -212,14 +212,41 @@ python3 --version
 ```
 
 ### Step 5: Create a Virtual Environment
+**Windows (PowerShell or Command Prompt):**
 
+```powershell
+python -m venv .venv
+```
+If the `python` command is not recognized, try:
+```powershell
+py -3 -m venv .venv
+```
+**Linux/macOS):**
 ```bash
 python -m venv .venv
 ```
 
+If virtual environment fails on Ubuntu, Debian, or Kali Linux, ensure to install the required package:
+
+```bash
+sudo apt update
+sudo apt install python3-venv python3-pip
+```
+Then repeat the virtual environment creation command.
 ### Step 6: Activate the Virtual Environment
 
 **Windows PowerShell:**
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+If PowerShell prevents script execution, run:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+```
+Then retry:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
@@ -236,11 +263,40 @@ python -m venv .venv
 ```bash
 source .venv/bin/activate
 ```
+Verify the active Python environment:
 
+```bash
+python -c "import sys; print(sys.executable)"
+```
 ### Step 7: Install Dependencies
+
+Linux/macOS:
 
 ```bash
 python3 -m pip install -r requirements.txt
+```
+Verify that Coverage.py was succussfully installed:
+
+```bash
+python -m coverage --version
+```
+If activating the virtual environment is unsuccessful, install the dependencies using the virtual environment's Python executable directly.
+
+Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt 
+```
+
+Windows Command Prompt:
+```cmd
+.venv\Scripts\python.exe -m pip install -r requirements.txt 
+```
+
+Linux/macOS:
+
+```bash
+.venv/bin/python3 -m pip install -requirements.txt
 ```
 
 The application uses the Python Standard Library.
