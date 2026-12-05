@@ -39,7 +39,7 @@ def read_email_file(file_name):
         # Read plain-text email files
         if extension == ".txt":
             message = path.read_text(
-                encoding = "uft-8-sig",
+                encoding = "utf-8-sig",
                 errors = "replace"
             )
             sender, subject = extract_headers(message)
