@@ -16,7 +16,6 @@ This program runs a user-friendly phishing detection system for college faculty 
 
 Python 3.11 is recommended for this application.
 
-If Python is not already installed on your computer, follow the [Python Installation Guide](docs/python-installation.md) before proceeding with the installation instructions.
 
 ## Quick Start
 - We came up with our proposal, contract and pitch
