@@ -88,34 +88,7 @@ ITCapstone2026/
 
 ## Installation Instructions
 
-### Step 1: Clone the Repository
-
-Open a terminal or command prompt and execute:
-
-```bash
-git clone --branch Final-submission https://github.com/yvngnappy/ITCapstone2026.git
-```
-
-### Step 2: Navigate to the Repository
-
-```bash
-cd ITCapstone2026
-```
-
-### Step 3a: Verify Python Installation
-
-```bash
-python --version
-```
-
-Python 3.11 is recommended.
-
-If your operating system uses `python3` instead of `python`, use:
-
-```bash
-python3 --version
-```
-### Step 3b: Install Python (If Not Already Installed)
+### Step 1: Install Python (If Not Already Installed)
 
 The Phishing Email Checker requires Python 3. Python 3.11 is the recommended version for this program.
 
@@ -205,13 +178,42 @@ If Python is installed but the `python` command is not recognized:
 
 Once Python and pip are successfully installed, proceed to the next installation step. Create and activate a virtual environment before installing the project dependencies.
 
-### Step 4: Create a Virtual Environment
+
+### Step 2: Clone the Repository
+
+Open a terminal or command prompt and execute:
+
+```bash
+git clone --branch Final-submission https://github.com/yvngnappy/ITCapstone2026.git
+```
+
+### Step 3: Navigate to the Repository
+
+```bash
+cd ITCapstone2026
+```
+
+### Step 4: Verify Python Installation
+
+```bash
+python --version
+```
+
+Python 3.11 is recommended.
+
+If your operating system uses `python3` instead of `python`, use:
+
+```bash
+python3 --version
+```
+
+### Step 5: Create a Virtual Environment
 
 ```bash
 python -m venv .venv
 ```
 
-### Step 5: Activate the Virtual Environment
+### Step 6: Activate the Virtual Environment
 
 **Windows PowerShell:**
 
@@ -231,7 +233,7 @@ python -m venv .venv
 source .venv/bin/activate
 ```
 
-### Step 6: Install Dependencies
+### Step 7: Install Dependencies
 
 ```bash
 python -m pip install -r requirements.txt
