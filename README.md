@@ -126,6 +126,7 @@ If a compatible Python version is displayed, verify that pip is available using 
 
 ```powershell
 python --version
+or
 python -m pip --version
 ```
 
@@ -133,6 +134,7 @@ If `python` is not recognized but `py` works, use:
 
 ```powershell
 py --version
+or
 py -m pip --version
 ```
 
@@ -146,6 +148,7 @@ py -m pip --version
 
 ```bash
 python3 --version
+or
 python3 -m pip --version
 ```
 
@@ -162,6 +165,7 @@ Verify the installation:
 
 ```bash
 python3 --version
+or
 python3 -m pip --version
 ```
 
@@ -236,7 +240,7 @@ source .venv/bin/activate
 ### Step 7: Install Dependencies
 
 ```bash
-python -m pip install -r requirements.txt
+python3 -m pip install -r requirements.txt
 ```
 
 The application uses the Python Standard Library.
@@ -587,13 +591,13 @@ Additional documentation is available below:
 
 ## Team Contributions
 
-The contribution history can be reviewed using:
+Contribution history can be reviewed using:
 
 ```bash
 git shortlog -sn HEAD
 ```
 
-Detailed commit history can be reviewed using:
+Commit history can be reviewed using:
 
 ```bash
 git log --oneline
@@ -613,7 +617,7 @@ git log --oneline
 
 The Phishing Email Checker was developed for educational purposes
 and cybersecurity awareness as part of the Columbus State University
-IT Capstone Project.
+IT Senior Capstone Project.
 
 The application assists users in examining suspicious email messages
 but does not guarantee that a message is safe or malicious.
@@ -627,7 +631,8 @@ Columbus State University
 Developed by Nytavia Tyson, Darien Caruthers, and Emmanuel James.
 
 ```bash
-git clone https://github.com/yvngnappy/ITCapstone2026/repo.git
-cd repo
-python phishing_classfier.py
+git clone https://github.com/yvngnappy/ITCapstone2026.git
+cd ITCapstone2026
+python3 -m venv .venv
+python main.py
 ```
