@@ -320,7 +320,7 @@ def build_report(
     lines.extend([
         "",
         "Disclaimer: This tool uses rule-based detection.",
-        "It cannot guarantee whether an email is safe or malicious."
+        "It cannot guarantee whether an email is safe or malicious.",
         separator
     ])
     return "\n".join(lines)
