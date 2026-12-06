@@ -7,7 +7,6 @@ from email.parser import BytesParser
 from pathlib import Path
 from urllib.parse import urlsplit
 from ipaddress import ip_address
-import pkg
 
 
 NOT_PROVIDED = "Not provided"
