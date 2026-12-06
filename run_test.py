@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 def main():
-  root = Path(__fle_).resolve().parent
+  root = Path(__file_).resolve().parent
   commands = [
     ["-m", "coverage", "erase"],
     ["-m", "coverage", "run", "--source=main", "-m", "unittest", "discover", "-s", "tests", "-t", ".", "-v"],
