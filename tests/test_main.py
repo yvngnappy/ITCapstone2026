@@ -1,328 +1,182 @@
-"""Phishing Email Checker: local, rule-based email risk assessment."""
-
-import re
-from datetime import datetime
-from email import policy
-from email.parser import BytesParser
+"""Automated tests for the Phishing Email Checker (main.py)."""
+import io
+import tempfile
+import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
-from urllib.parse import urlsplit
-from ipaddress import ip_address
+from unittest.mock import patch
 
-NOT_PROVIDED = "Not provided"
+import main as checker
 
-PHISHING_RULES = (
-    ("Urgent or threatening language", 2, (
-        "immediately", "urgent action", "act now", "account suspended",
-        "account will be closed", "final warning",
-    )),
-    ("Request for authentication or credentials", 3, (
-        "verify your account", "confirm your password", "enter your password",
-        "login credentials", "security code", "one-time password",
-    )),
-    ("Request for money or financial information", 3, (
-        "wire transfer", "send money", "credit card number", "bank account number",
-        "gift card payment", "pay immediately",
-    )),
-    ("Unexpected prize or reward", 2, (
-        "claim your prize", "you have won", "lottery winner",
-        "claim your reward", "free gift card",
-    )),
-    ("Adult-content or dating lure", 1, (
-        "adult content", "explicit photos", "secret admirer", "private dating profile",
-        "waiting for you", "curious? ;)", "the fun ones are in here",
-        "only the naughty ones", "from a night we should repeat",
-        "I noticed your picture.",
-    )),
-)
-
-URL_AND_SENDER_POINTS = {
-    "Missing sender information": 1,
-    "Unencrypted HTTP link": 1,
-    "IP address used as URL hostname": 3,
-    "Shortened URL": 2,
-    "Potentially deceptive URL structure": 2,
-}
-MAX_RISK_SCORE = sum(points for _, points, _ in PHISHING_RULES) + sum(
-    URL_AND_SENDER_POINTS.values()
-)
-SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "ow.ly", "is.gd", "buff.ly"}
+SENDER = 'sender@example.com'
+SUBJECT = 'Meeting'
+NORMAL = 'From: sender@example.com\nSubject: Meeting\n\nMeeting on Monday.'
+PHISHING = 'Verify your account immediately. Confirm your password at http://192.0.2.10/login'
 
 
-def extract_headers(message):
-    """Extract sender and subject from a plain-text email."""
-    sender = NOT_PROVIDED
-    subject = NOT_PROVIDED
-    for line in message.splitlines():
-        if not line.strip():
-            break
-        if line.lower().startswith("from:"):
-            sender = line[5:].strip() or NOT_PROVIDED
-        elif line.lower().startswith("subject:"):
-            subject = line[8:].strip() or NOT_PROVIDED
-    return sender, subject
+class TestHeadersAndFiles(unittest.TestCase):
+    def test_extract_headers(self):
+        self.assertEqual(checker.extract_headers(NORMAL), (SENDER, SUBJECT))
+        self.assertEqual(checker.extract_headers('from: \nsubject: \n\nBody'),
+                         (checker.NOT_PROVIDED, checker.NOT_PROVIDED))
+        self.assertEqual(checker.extract_headers('Body only'),
+                         (checker.NOT_PROVIDED, checker.NOT_PROVIDED))
+
+    def test_read_txt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'sample.txt'
+            path.write_text(NORMAL, encoding='utf-8')
+            self.assertEqual(checker.read_email_file(str(path)), (NORMAL, SENDER, SUBJECT))
+
+    def test_read_eml(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'sample.eml'
+            path.write_text('From: sender@example.com\nSubject: Meeting\n'
+                            'MIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\n'
+                            '\nMeeting on Monday.\n', encoding='utf-8')
+            body, sender, subject = checker.read_email_file(str(path))
+            self.assertEqual(body.strip(), 'Meeting on Monday.')
+            self.assertEqual((sender, subject), (SENDER, SUBJECT))
+
+    def test_invalid_file(self):
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(checker.read_email_file(str(Path(folder) / 'sample.exe')),
+                             (None, None, None))
+            self.assertEqual(checker.read_email_file(str(Path(folder) / 'missing.txt')),
+                             (None, None, None))
+            self.assertIn('Please select an .eml or .txt file.', out.getvalue())
+            self.assertIn('Could not open that file.', out.getvalue())
 
 
-def read_email_file(file_name):
-    """Read a .txt or .eml file and return message, sender, and subject."""
-    path = Path(file_name)
-    extension = path.suffix.lower()
-    if extension not in (".eml", ".txt"):
-        print("Please select an .eml or .txt file.")
-        return None, None, None
-    try:
-        if extension == ".txt":
-            message = path.read_text(encoding="utf-8-sig", errors="replace")
-            sender, subject = extract_headers(message)
-            return message, sender, subject
+class TestDetection(unittest.TestCase):
+    def test_url_extraction(self):
+        self.assertEqual(checker.analyze_email('Visit https://example.com, www.example.org!'),
+                         ['https://example.com', 'www.example.org'])
+        self.assertEqual(checker.analyze_email('No links.'), [])
 
-        with path.open("rb") as file:
-            email_message = BytesParser(policy=policy.default).parse(file)
+    def test_low_risk(self):
+        self.assertEqual(checker.detect_phishing_indicators('Meeting on Monday.', SENDER, SUBJECT),
+                         (0, 'Low', {}))
 
-        sender = str(email_message.get("From") or NOT_PROVIDED)
-        subject = str(email_message.get("Subject") or NOT_PROVIDED)
-        body_parts = []
-        body = email_message.get_body(preferencelist=("plain", "html"))
-        if body is not None:
-            try:
-                content = body.get_content()
-                if isinstance(content, str):
-                    body_parts.append(content)
-            except (UnicodeError, LookupError):
-                payload = body.get_payload(decode=True)
-                if payload is not None:
-                    body_parts.append(payload.decode("utf-8", errors="replace"))
-        return "\n".join(body_parts), sender, subject
-    except (OSError, ValueError):
-        print("Could not open that file.")
-        return None, None, None
+    def test_moderate_risk(self):
+        score, risk, indicators = checker.detect_phishing_indicators('Verify your account.', SENDER)
+        self.assertEqual((score, risk), (3, 'Moderate'))
+        self.assertEqual(indicators, {'Request for authentication or credentials': 3})
 
+    def test_high_risk(self):
+        score, risk, indicators = checker.detect_phishing_indicators(PHISHING, SENDER)
+        self.assertEqual((score, risk), (9, 'High'))
+        self.assertEqual(len(indicators), 4)
+        self.assertEqual(indicators['IP address used as URL hostname'], 3)
+        self.assertEqual(indicators['Unencrypted HTTP link'], 1)
 
-def analyze_email(message):
-    """Extract URLs without opening them."""
-    links = re.findall(r"\b(?:https?://|www\.)[^\s<>\"']+", message, flags=re.IGNORECASE)
-    return [link.rstrip(".,;!?") for link in links]
+    def test_missing_sender(self):
+        self.assertEqual(checker.detect_phishing_indicators('Hello'),
+                         (1, 'Low', {'Missing sender information': 1}))
 
+    def test_repeated_category(self):
+        score, risk, indicators = checker.detect_phishing_indicators(
+            'VERIFY YOUR ACCOUNT. Confirm your password. Verify your account.', SENDER)
+        self.assertEqual((score, risk, len(indicators)), (3, 'Moderate', 1))
 
-def detect_phishing_indicators(message, sender=NOT_PROVIDED, subject=NOT_PROVIDED):
-    """Return (score, risk level, indicators); count each category only once."""
-    # Normalize case and whitespace for phrase matching, including line breaks.
-    text = " ".join(f"{subject}\n{message}".split())
-    indicators = {}
-    for label, points, phrases in PHISHING_RULES:
-        for phrase in phrases:
-            # Word boundaries are needed only at word-character ends.
-            # This also supports phrases ending with punctuation or emoticons.
-            pattern = re.escape(phrase)
-            if re.match(r"\w", phrase[0]):
-                pattern = r"\b" + pattern
-            if re.match(r"\w", phrase[-1]):
-                pattern += r"\b"
-            if re.search(pattern, text, flags=re.IGNORECASE):
-                indicators[label] = points
-                break
+    def test_financial_prize_and_dating_rules(self):
+        score, risk, indicators = checker.detect_phishing_indicators(
+            'Send money to claim your prize. Secret admirer.', SENDER)
+        self.assertEqual((score, risk, len(indicators)), (6, 'High', 3))
 
-    def flag(label):
-        indicators[label] = URL_AND_SENDER_POINTS[label]
+    def test_shortened_url(self):
+        self.assertEqual(checker.detect_phishing_indicators('https://bit.ly/sample', SENDER),
+                         (2, 'Low', {'Shortened URL': 2}))
 
-    if not sender or not sender.strip() or sender.strip().lower() == NOT_PROVIDED.lower():
-        flag("Missing sender information")
+    def test_deceptive_url(self):
+        for url in ('https://example.com@other.example/path',
+                    'https://xn--example.test', 'https://example.com:99999'):
+            with self.subTest(url=url):
+                score, risk, indicators = checker.detect_phishing_indicators(url, SENDER)
+                self.assertEqual((score, risk), (2, 'Low'))
+                self.assertIn('Potentially deceptive URL structure', indicators)
 
-    # Include subject URLs because .eml parsing separates subject from body.
-    for link in analyze_email(f"{subject}\n{message}"):
-        try:
-            url = urlsplit(link if "://" in link else "https://" + link)
-            host = (url.hostname or "").lower().rstrip(".")
-            # Access port to detect invalid port syntax or out-of-range ports.
-            _ = url.port
-        except ValueError:
-            flag("Potentially deceptive URL structure")
-            continue
+    def test_subject_is_analyzed(self):
+        score, risk, _ = checker.detect_phishing_indicators('Hello', SENDER, 'Final warning')
+        self.assertEqual((score, risk), (2, 'Low'))
 
-        if url.scheme.lower() == "http":
-            flag("Unencrypted HTTP link")
-        try:
-            ip_address(host)
-        except ValueError:
-            pass
-        else:
-            flag("IP address used as URL hostname")
-        if host in SHORTENERS:
-            flag("Shortened URL")
-        if (not host or url.username is not None
-                or any(part.startswith("xn--") for part in host.split("."))):
-            flag("Potentially deceptive URL structure")
-
-    # Calculate only AFTER processing all URLs, even if no links were found.
-    score = sum(indicators.values())
-    if score >= 6:
-        risk = "High"
-    elif score >= 3:
-        risk = "Moderate"
-    else:
-        risk = "Low"
-    return score, risk, indicators
+    def test_maximum_score(self):
+        self.assertEqual(checker.MAX_RISK_SCORE, 20)
 
 
-def safe_text(value):
-    """Escape terminal control characters in email content."""
-    return "".join(
-        char if char.isprintable() or char in "\n\t" else f"\\u{ord(char):04x}"
-        for char in str(value)
-    )
+class TestReports(unittest.TestCase):
+    def test_terminal_sanitization(self):
+        self.assertEqual(checker.safe_text(chr(27) + '[31mExample'), r'\u001b[31mExample')
+        self.assertEqual(checker.safe_text('Hello\nWorld\t!'), 'Hello\nWorld\t!')
+
+    def test_reports_for_all_risk_levels(self):
+        for message, risk, score in [('Meeting on Monday.', 'Low', 0),
+                                     ('Verify your account.', 'Moderate', 3),
+                                     (PHISHING, 'High', 9)]:
+            with self.subTest(risk=risk):
+                report = checker.build_report(message, SENDER, SUBJECT)
+                self.assertIn(f'Risk Score: {score}/20', report)
+                self.assertIn(f'Risk Level: {risk}', report)
+                self.assertIn('RECOMMENDATIONS', report)
+                self.assertIn('The score is a heuristic, not a probability.', report)
+
+    def test_print_report(self):
+        with redirect_stdout(io.StringIO()) as out:
+            checker.print_report('Hello', SENDER, SUBJECT)
+        self.assertIn('PHISHING EMAIL CHECK REPORT', out.getvalue())
+
+    def test_save_report_and_prevent_overwrite(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'report.txt'
+            with patch('builtins.input', return_value=str(path.with_suffix(''))), redirect_stdout(io.StringIO()):
+                checker.save_report(NORMAL, SENDER, SUBJECT)
+            original = path.read_text(encoding='utf-8')
+            self.assertIn('Risk Score: 0/20', original)
+            with patch('builtins.input', return_value=str(path)), redirect_stdout(io.StringIO()) as out:
+                checker.save_report(PHISHING, SENDER, SUBJECT)
+            self.assertIn('already exists', out.getvalue())
+            self.assertEqual(path.read_text(encoding='utf-8'), original)
+
+    def test_invalid_report_names(self):
+        for name, expected in [('', 'No file name entered.'),
+                               ('report.pdf', 'Please use a .txt extension')]:
+            with self.subTest(name=name), patch('builtins.input', return_value=name), redirect_stdout(io.StringIO()) as out:
+                checker.save_report(NORMAL, SENDER, SUBJECT)
+                self.assertIn(expected, out.getvalue())
+
+    def test_report_write_failure(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'missing_directory' / 'report.txt'
+            with patch('builtins.input', return_value=str(path)), redirect_stdout(io.StringIO()) as out:
+                checker.save_report(NORMAL, SENDER, SUBJECT)
+            self.assertIn('Could not save the report.', out.getvalue())
 
 
-def build_report(message, sender=NOT_PROVIDED, subject=NOT_PROVIDED):
-    """Generate an email analysis and phishing risk report."""
-    # Avoid duplicate display of subject URLs present in a plain-text message.
-    links = list(dict.fromkeys(analyze_email(f"{subject}\n{message}")))
-    score, risk, indicators = detect_phishing_indicators(message, sender, subject)
-    separator = "=" * 50
-    lines = [
-        separator,
-        "PHISHING EMAIL CHECK REPORT",
-        separator,
-        f"Created: {datetime.now():%Y-%m-%d %H:%M}",
-        f"Sender: {safe_text(sender)}",
-        f"Subject: {safe_text(subject)}",
-        "",
-        "PHISHING RISK ASSESSMENT",
-        "-" * 50,
-        f"Risk Score: {score}/{MAX_RISK_SCORE}",
-        f"Risk Level: {risk}",
-        f"Indicators Detected: {len(indicators)}",
-        "",
-        "Phishing Indicators:",
-    ]
-    if indicators:
-        for indicator, points in indicators.items():
-            lines.append(f"- {indicator} (+{points} points)")
-    else:
-        lines.append("- No phishing indicators detected.")
-    lines.extend([
-        "", "LINK ANALYSIS", "-" * 50, f"Links found: {len(links)}", "", "Links:"
-    ])
-    if links:
-        lines.extend(f"- {safe_text(link)}" for link in links)
-    else:
-        lines.append("- No links found.")
-    lines.extend([
-        "", "Full Email Content:", "-" * 50, safe_text(message), "-" * 50,
-        "", "RECOMMENDATIONS", "-" * 50,
-    ])
-    if risk == "High":
-        lines.extend([
-            "- Do not open any suspicious links.",
-            "- Do not provide personal information.",
-            "- Report the email to your IT security department.",
-            "- Verify the sender through a trusted source.",
-        ])
-    elif risk == "Moderate":
-        lines.extend([
-            "- Exercise caution.",
-            "- Verify the sender's identity through a trusted source.",
-            "- Do not open suspicious links.",
-        ])
-    else:
-        lines.extend([
-            "- Few or no phishing indicators were detected.",
-            "- Continue to exercise normal security precautions.",
-        ])
-    lines.extend([
-        "", "Disclaimer: This tool uses rule-based detection.",
-        "It cannot guarantee whether an email is safe or malicious.",
-        "The score is a heuristic, not a probability.", separator,
-    ])
-    return "\n".join(lines)
+class TestMenu(unittest.TestCase):
+    def test_manual_entry_clear_and_exit(self):
+        choices = ['9', '3', '4', '1', 'END', '1', 'From: sender@example.com',
+                   'Subject: Meeting', '', 'Meeting on Monday.', 'END', '3', '5', '3', '6']
+        with patch('builtins.input', side_effect=choices), redirect_stdout(io.StringIO()) as out:
+            checker.main()
+        output = out.getvalue()
+        for expected in ('Please choose a number from 1 to 6.', 'No email content entered.',
+                         'Message added.', 'Risk Score: 0/20', 'Current message cleared.',
+                         'Enter or load an email first.', 'Exiting Phishing Email Checker.'):
+            self.assertIn(expected, output)
+
+    def test_load_save_and_exit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            email_path = Path(folder) / 'email.txt'
+            email_path.write_text(NORMAL, encoding='utf-8')
+            report_path = Path(folder) / 'report.txt'
+            choices = ['2', str(Path(folder) / 'missing.txt'), '2', str(email_path),
+                       '3', '4', str(report_path), '6']
+            with patch('builtins.input', side_effect=choices), redirect_stdout(io.StringIO()) as out:
+                checker.main()
+            self.assertIn('File loaded successfully.', out.getvalue())
+            self.assertIn('Report saved.', out.getvalue())
+            self.assertTrue(report_path.is_file())
 
 
-def print_report(message, sender=NOT_PROVIDED, subject=NOT_PROVIDED):
-    print("\n" + build_report(message, sender, subject))
-
-
-def save_report(message, sender=NOT_PROVIDED, subject=NOT_PROVIDED):
-    report_file = input("Enter a report name (example: report.txt): ").strip()
-    if not report_file:
-        print("No file name entered.")
-        return
-    path = Path(report_file)
-    if not path.suffix:
-        path = path.with_suffix(".txt")
-    elif path.suffix.lower() != ".txt":
-        print("Please use a .txt extension for the report.")
-        return
-    try:
-        report = build_report(message, sender, subject)
-        with path.open("x", encoding="utf-8") as file:
-            file.write("Phishing Email Checker Report\n")
-            file.write(report + "\n")
-        print("Report saved.")
-    except FileExistsError:
-        print("A report with that name already exists. Choose another name.")
-    except (OSError, ValueError):
-        print("Could not save the report.")
-
-
-def main():
-    current_message = ""
-    current_sender = NOT_PROVIDED
-    current_subject = NOT_PROVIDED
-    has_message = False
-    while True:
-        print("\nPhishing Email Checker")
-        print("1. Enter an email message")
-        print("2. Load an .eml or .txt file")
-        print("3. Display email content")
-        print("4. Save report")
-        print("5. Clear current message")
-        print("6. Exit")
-        choice = input("Choose an option: ").strip()
-        if choice == "1":
-            print("Paste the email below. Enter END on a separate line when finished.")
-            lines = []
-            while True:
-                line = input()
-                if line.strip().upper() == "END":
-                    break
-                lines.append(line)
-            message = "\n".join(lines)
-            if not message.strip():
-                print("No email content entered.")
-                continue
-            current_message = message
-            current_sender, current_subject = extract_headers(message)
-            has_message = True
-            print("Message added.")
-        elif choice == "2":
-            file_name = input("Enter the path to an .eml or .txt file: ").strip().strip('"')
-            message, sender, subject = read_email_file(file_name)
-            if message is not None:
-                current_message = message
-                current_sender = sender
-                current_subject = subject
-                has_message = True
-                print("File loaded successfully.")
-        elif choice == "3":
-            if has_message:
-                print_report(current_message, current_sender, current_subject)
-            else:
-                print("Enter or load an email first.")
-        elif choice == "4":
-            if has_message:
-                save_report(current_message, current_sender, current_subject)
-            else:
-                print("Enter or load an email first.")
-        elif choice == "5":
-            current_message = ""
-            current_sender = NOT_PROVIDED
-            current_subject = NOT_PROVIDED
-            has_message = False
-            print("Current message cleared.")
-        elif choice == "6":
-            print("Exiting Phishing Email Checker.")
-            break
-        else:
-            print("Please choose a number from 1 to 6.")
-
-
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    unittest.main()
