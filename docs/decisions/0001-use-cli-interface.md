@@ -10,20 +10,28 @@ We needed a user interface for the Phishing Email Checker. The options considere
 - A web-based interface a Flask or Django.
 - A command-line interface (CLI) with a numbered menu.
  
-A GUI or web app would allow more user-friendly interaction but would significantly increase development time and add dependencies (like a web framework or GUI library). Since this is a simple tool primarily for demonstration and quick use, we opted for a CLI to keep the project lightweight and easy to run on any machine with Python.
+A graphical or web-based application could provide a more visual and interactive experience. Our team wanted to keep the project simple, lightweight, and easy to run.
  
 ## Decision
- 
-We will use a command-line interface with a numbered menu. The program runs in a terminal and prompts the user to choose actions (enter or load an email, display or save reports, etc.).
+
+ We will use a command-line interface (CLI) with a numbered menu for the Phishing Email Checker.
+
+The application runs in a terminal and allows users to select from six options:
+
+1. Enter an email message.
+2. Load an .eml or .txt file.
+3. Display email content.
+4. Save a report.
+5. Clear the current message.
+6. Exit the application.
  
 ## Consequences
   
 - Easier: 
-  - Quicker and simpler to implement with standard Python (`input()` and `print()`).  
-  - No extra libraries or frameworks required (no GUI toolkit or web server).  
-  - Runs in any terminal on Windows, macOS, or Linux without special setup.
+  - Faster and simpler to develop using standard Python functions.
+  - No additional GUI libraries, web frameworks, or external dependencies are required. 
+  - Runs in any terminal on Windows, macOS, or Linux.
 - Harder:
-  - Less intuitive for non-technical users who prefer graphical interfaces.  
-  - Limited formatting and no graphics (everything is text-based).  
-  - Can't show email content with rich formatting or clickable links (user sees raw URLs).
-```
+  - The interface is less visual than a graphical or web-based application. 
+  - Users must interact with the application through terminal commands and text. 
+  - Email content is displayed as plain text rather than rich formatting.
