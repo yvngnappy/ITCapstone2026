@@ -1,4 +1,4 @@
-## Application uses the Python Standard Library.
+## Application uses the Python Standard Library
 
 # Automated testing and code coverage
 -- coverage>=7,<8
