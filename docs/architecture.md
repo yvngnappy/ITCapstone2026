@@ -1,8 +1,7 @@
 # Architecture
  
 ## Overview
- 
-This command-line application is written in Python and uses standard libraries to parse email data and extract links. It consists of a menu-driven interface that allows a user to enter or load an email, analyze it for links, display the content, and save a report. The program does not connect to any external services and runs entirely locally.
+The Phishing Email Checker is a command-line application written in Python. It uses Python's built-in libraries to read email files, identify links, display email information, and save reports. The application provides a menu-driven interface that allows users to manually enter an email or load an existing .eml or .txt file. The program runs locally and does not connect to external services.
  
 ## Components
  
