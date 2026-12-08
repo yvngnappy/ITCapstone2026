@@ -14,7 +14,7 @@ The Phishing Email Checker is a command-line application written in Python. It u
  
 ## Data Flow
  
-1. **User selects “Load an .eml or .txt file” (Option 2):** The program asks for a file path.
+1. **User selects “Enter email” (Option 1):**
 2. **Email file selection: The application asks the user to enter the path to an email file.
 3. **Email parsing: The read_email_file() function reads the selected file. For .eml files, the Python email parser extracts available sender and subject information and reads the plain-text email body. For .txt files, the program reads the text and looks for lines beginning with From: and Subject:.
 4. **Storing email information: The extracted sender, subject, and message content are stored in the variables current_sender, current_subject, and current_message.
