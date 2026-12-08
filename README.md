@@ -25,10 +25,10 @@ Python 3.11 is recommended for this application.
 - We constructed the setup utilizing python sandbox and attempted visual studio due to incompatability with Python
 
 ```bash
-git clone https://github.com/yvngnappy/ITCapstone2026.git
-cd ITCapstone2026
-python3 -m venv .venv
-python main.py
+git clone https://github.com/yvngnappy/ITCapstone2026
+
+python 3.11 -m venv .venv
+python phishing.py
 ```
 
 ## Documentation
