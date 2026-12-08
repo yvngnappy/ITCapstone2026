@@ -53,9 +53,8 @@ The intended final repository structure is:
 ```text
 ITCapstone2026/
 │
-├── main.py
+├── phishing_classifier.py
 ├── README.md
-├── README2.md
 ├── requirements.txt
 ├── .gitignore
 │
@@ -75,12 +74,11 @@ ITCapstone2026/
 
 | File | Description |
 |---|---|
-| `main.py` | Main application source code |
+| `phishing_classifier.py` | Main application source code |
 | `README.md` | Project documentation and execution instructions |
-| `README2.md` | Project directory structure |
 | `requirements.txt` | Testing and development dependencies |
 | `.gitignore` | Excludes unnecessary and sensitive files |
-| `tests/test_main.py` | Automated unit tests |
+| `tests/test_phishing_classifier.py` | Automated unit tests |
 | `docs/setup.md` | Installation and setup instructions |
 | `docs/architecture.md` | Application architecture |
 | `docs/fresh-clone-test.md` | Fresh clone testing documentation |
