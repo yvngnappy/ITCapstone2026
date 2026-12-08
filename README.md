@@ -28,7 +28,7 @@ Python 3.11 is recommended for this application.
 git clone https://github.com/yvngnappy/ITCapstone2026
 
 python 3.11 -m venv .venv
-python phishing.py
+python phishing_classifier.py
 ```
 
 ## Documentation
