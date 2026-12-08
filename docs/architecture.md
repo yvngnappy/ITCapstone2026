@@ -10,7 +10,7 @@ The Phishing Email Checker is a command-line application written in Python. It u
 | CLI Menu         | Presents options and reads user input (1-6)          | Python `input()`/`print()` |
 | Email Reader     | Opens and parses `.eml` or `.txt` email files and extracts available sender, subject, and message information.       | Python `email` module      |
 | Text Analyzer    | Extracts plain-text parts and searches for URLs      | Python `re` (regex)        |
-| Report Generator | Displays the report on screen or writes it to a file | Python file I/O and `print`|
+| Report Generator | Displays email information and links on the screen or saves the results to a text file. | Python file handling and datetime|
  
 ## Data Flow
  
