@@ -31,4 +31,3 @@ Malicious Links: The application identifies and displays URLs found in email mes
 - Sensitive Information: Saved reports contain the full email content, sender information, subject, and identified links. Emails may contain private or confidential information, so users should protect saved reports and delete them when they are no longer needed.
 - Input Validation: The application checks for supported file extensions and handles certain file-reading errors. However, it does not perform comprehensive validation of email content. Users should review the report carefully because malformed or unusual email files may produce incomplete information.
 - Local Processing: The application processes email content locally and does not include an implemented encryption or secure transmission feature. Users should avoid entering real passwords, financial information, or other sensitive personal information.
-```
