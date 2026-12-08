@@ -7,8 +7,8 @@
  
 We needed a user interface for the Phishing Email Checker. The options considered were: 
 - A graphical user interface (GUI) using a toolkit like Tkinter.
-- A web-based interface (e.g., a Flask or Django app).
-- A text-based command-line interface (CLI) with menu options.
+- A web-based interface a Flask or Django.
+- A command-line interface (CLI) with a numbered menu.
  
 A GUI or web app would allow more user-friendly interaction but would significantly increase development time and add dependencies (like a web framework or GUI library). Since this is a simple tool primarily for demonstration and quick use, we opted for a CLI to keep the project lightweight and easy to run on any machine with Python.
  
