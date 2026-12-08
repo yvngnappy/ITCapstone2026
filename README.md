@@ -186,7 +186,7 @@ Once Python and pip are successfully installed, proceed to the next installation
 Open a terminal or command prompt and execute:
 
 ```bash
-git clone --branch Final-submission https://github.com/yvngnappy/ITCapstone2026.git
+git clone -b Final-submission https://github.com/yvngnappy/ITCapstone2026
 ```
 
 ### Step 3: Navigate to the Repository
